@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PanoLab — Ücretsiz 3B Pano Tasarım Stüdyosu</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230e1a2b'/%3E%3Crect x='12' y='14' width='40' height='36' rx='4' fill='none' stroke='%2336c5f0' stroke-width='4'/%3E%3Crect x='20' y='24' width='8' height='18' fill='%23ffb454'/%3E%3Crect x='32' y='24' width='12' height='8' fill='%2336c5f0'/%3E%3Crect x='32' y='36' width='12' height='6' fill='%2336c5f0'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app">
+  <!-- ===================== ÜST ÇUBUK ===================== -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo" aria-hidden="true">
+        <svg viewBox="0 0 48 48" width="30" height="30"><rect x="3" y="3" width="42" height="42" rx="10" fill="#0f2238" stroke="#36c5f0" stroke-width="2.5"/><rect x="12" y="12" width="9" height="24" rx="1.5" fill="#ffb454"/><rect x="25" y="12" width="12" height="10" rx="1.5" fill="#36c5f0"/><rect x="25" y="26" width="12" height="10" rx="1.5" fill="#36c5f0" opacity=".65"/></svg>
+      </div>
+      <div class="brand-text"><b>PanoLab</b><small>3B Pano Tasarım Stüdyosu</small></div>
+    </div>
+
+    <input id="projectName" class="proj-name" value="Yeni Proje" maxlength="60" title="Proje adı" spellcheck="false">
+
+    <div class="top-group">
+      <button id="btnNew" class="btn ghost" title="Boş proje oluştur">Yeni</button>
+      <button id="btnDemo" class="btn ghost" title="Örnek panoyu yükle">Örnek Proje</button>
+      <button id="btnSave" class="btn ghost" title="Projeyi JSON olarak indir (Ctrl+S)">Kaydet</button>
+      <button id="btnOpen" class="btn ghost" title="JSON proje dosyası aç">Aç</button>
+      <input type="file" id="fileOpen" accept=".json,application/json" hidden>
+      <span class="vsep"></span>
+      <button id="btnUndo" class="btn icon" title="Geri Al (Ctrl+Z)" disabled>
+        <svg viewBox="0 0 24 24" width="17" height="17"><path d="M9 14 4 9l5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 9h10a6 6 0 0 1 0 12h-3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </button>
+      <button id="btnRedo" class="btn icon" title="İleri Al (Ctrl+Y)" disabled>
+        <svg viewBox="0 0 24 24" width="17" height="17"><path d="m15 14 5-5-5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M20 9H10a6 6 0 0 0 0 12h3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+
+    <div class="view-toggle" role="tablist" aria-label="Görünüm">
+      <button data-view="3d" class="active" title="3B perspektif görünüm">3B Görünüm</button>
+      <button data-view="2d" title="Montaj plakasına önden bakış">2B Ön Görünüm</button>
+    </div>
+
+    <div class="top-group right">
+      <button id="btnFit" class="btn icon" title="Görünümü sıfırla (F)">
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
+      </button>
+      <div class="dropdown">
+        <button id="btnExport" class="btn primary" title="Dışa aktar">Dışa Aktar
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+        <div class="menu" id="exportMenu">
+          <button data-export="bom"><b>Malzeme Listesi (BOM)</b><small>CSV — Excel ile açılır</small></button>
+          <button data-export="drill"><b>Delme / NC Noktaları</b><small>CSV — X, Y, çap</small></button>
+          <button data-export="drl"><b>Excellon Delme Dosyası</b><small>.drl — CNC için</small></button>
+          <button data-export="json"><b>Proje Dosyası</b><small>.json — yedek / paylaşım</small></button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ===================== ANA ALAN ===================== -->
+  <main>
+    <!-- Sol: Kütüphane -->
+    <aside class="sidebar left" id="left">
+      <div class="side-head">
+        <h2>Bileşen Kütüphanesi</h2>
+        <p>Eklemek için karta tıklayın; sahada sürükleyerek konumlandırın.</p>
+        <div class="search">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input id="catSearch" type="search" placeholder="Bileşen ara…" autocomplete="off">
+        </div>
+        <div class="chips" id="catChips"></div>
+      </div>
+      <div class="cat-list" id="catList"></div>
+    </aside>
+
+    <!-- Orta: 3B görünüm -->
+    <section id="viewport">
+      <div id="viewBadge" class="view-badge">3B Görünüm</div>
+      <div class="toolbar" id="toolbar">
+        <button data-tool="select" class="active" title="Seç ve taşı (V)">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M5 3l14 8-6.5 1.6L9.5 19z"/></svg>
+          Seç / Taşı
+        </button>
+        <button data-tool="measure" title="İki nokta arasını ölç (M)">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 16 16 3l5 5L8 21z"/><path d="m7 12 2 2m2-6 2 2m2 2 2 2"/></svg>
+          Ölçüm
+        </button>
+        <span id="measureReadout" class="measure-readout"></span>
+      </div>
+      <div id="measureHint" class="hint hidden">Ölçmek için montaj plakası üzerinde iki noktaya tıklayın · İptal: ESC</div>
+      <div class="view-help" id="viewHelp">
+        <span><kbd>Sol tık + sürükle</kbd> döndür</span>
+        <span><kbd>Sağ tık + sürükle</kbd> kaydır</span>
+        <span><kbd>Tekerlek</kbd> yakınlaştır</span>
+      </div>
+      <div id="tagLayer"></div>
+      <div id="toasts"></div>
+    </section>
+
+    <!-- Sağ: Denetim paneli -->
+    <aside class="sidebar right" id="right">
+      <div class="tabs" id="tabs">
+        <button data-tab="props" class="active">Seçim</button>
+        <button data-tab="enclosure">Gövde</button>
+        <button data-tab="check">Kontrol</button>
+        <button data-tab="bom">BOM</button>
+        <button data-tab="drill">Delme</button>
+      </div>
+
+      <!-- Seçim -->
+      <div class="tab-panel active" id="panel-props">
+        <div id="propsBody"></div>
+      </div>
+
+      <!-- Gövde -->
+      <div class="tab-panel" id="panel-enclosure">
+        <div class="section-title">Şalt Dolabı (Gövde)</div>
+        <div class="form-grid">
+          <label>Genişlik W (mm)<input type="number" id="enW" min="300" max="1600" step="10"></label>
+          <label>Yükseklik H (mm)<input type="number" id="enH" min="250" max="1200" step="10"></label>
+          <label>Derinlik D (mm)<input type="number" id="enD" min="120" max="800" step="10"></label>
+          <label>Plaka konumu (mm)<input type="number" id="enPlateZ" min="6" max="150" step="1" title="Montaj plakasının arka duvardan uzaklığı"></label>
+        </div>
+        <div class="note" id="enInfo"></div>
+
+        <div class="section-title">Termal Ayarlar</div>
+        <div class="form-grid">
+          <label>Ortam sıcaklığı (°C)<input type="number" id="enAmbient" min="0" max="60" step="1"></label>
+          <label>İzin verilen iç sıcaklık (°C)<input type="number" id="enMaxTemp" min="25" max="80" step="1"></label>
+        </div>
+        <div class="note">Isı kaybı, IEC 60890 yaklaşımıyla doğal taşınım katsayısı k = 5,5 W/(m²·K) alınarak hesaplanır. Sonuç mühendislik tahminidir.</div>
+
+        <div class="section-title">Izgara ve Görünüm</div>
+        <div class="form-grid">
+          <label>Izgara adımı (mm)
+            <select id="enGrid"><option value="1">1</option><option value="5">5</option><option value="10">10</option><option value="25">25</option></select>
+          </label>
+          <label>Plaka ölçüsü
+            <input type="text" id="enPlateSize" disabled>
+          </label>
+        </div>
+        <div class="checks">
+          <label class="check"><input type="checkbox" id="enLabels"><span>Bileşen etiketlerini göster</span></label>
+          <label class="check"><input type="checkbox" id="enDoor"><span>Kapıyı göster (3B)</span></label>
+          <label class="check"><input type="checkbox" id="enGridShow"><span>Plaka ızgarasını göster</span></label>
+        </div>
+        <div class="row-btns">
+          <button class="btn ghost" id="btnFitView">Görünümü sıfırla</button>
+          <button class="btn ghost" id="btnResetEnclosure">Varsayılan ölçüler</button>
+        </div>
+      </div>
+
+      <!-- Kontrol -->
+      <div class="tab-panel" id="panel-check">
+        <div id="checkBody"></div>
+      </div>
+
+      <!-- BOM -->
+      <div class="tab-panel" id="panel-bom">
+        <div class="panel-actions">
+          <div><b>Malzeme Listesi</b><small>Teknik resim / satın alma için özet</small></div>
+          <button class="btn primary small" id="btnBomCsv">CSV indir</button>
+        </div>
+        <div id="bomBody"></div>
+      </div>
+
+      <!-- Delme -->
+      <div class="tab-panel" id="panel-drill">
+        <div class="panel-actions">
+          <div><b>Delme / NC Verisi</b><small>Plaka sol-alt köşesi orijin (X → sağ, Y → yukarı)</small></div>
+          <div class="row-btns tight">
+            <button class="btn ghost small" id="btnDrillCsv">CSV</button>
+            <button class="btn primary small" id="btnDrillDrl">.drl</button>
+          </div>
+        </div>
+        <div id="drillBody"></div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- ===================== DURUM ÇUBUĞU ===================== -->
+  <footer class="statusbar">
+    <span id="stCursor" class="mono">İmleç: —</span>
+    <span class="st-sep"></span>
+    <span id="stGrid">Izgara: 5 mm</span>
+    <span class="st-sep"></span>
+    <span id="stSel">Seçim yok</span>
+    <span class="grow"></span>
+    <span id="stSaved" class="saved">Hazır</span>
+    <span class="st-sep"></span>
+    <span id="stStats" class="mono">0 bileşen · 0,0 W</span>
+  </footer>
+</div>
+
+<script src="js/vendor/three.min.js"></script>
+<script src="js/catalog.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
